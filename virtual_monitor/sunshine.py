@@ -288,8 +288,10 @@ def lan_addresses() -> list[str]:
     return [ip for ip in found if not ip.startswith("127.")]
 
 
-def portal_token(device: Device) -> Path:
-    return device.sunshine_dir / "portal_token"
+def portal_tokens(device: Device) -> list[Path]:
+    """Share grants saved by Sunshine: "portal_token", or since 2026.1214
+    "portal_token.<desktop>" (e.g. portal_token.gnome)."""
+    return [p for p in device.sunshine_dir.glob("portal_token*") if p.suffix != ".old"]
 
 
 def stored_clients(device: Device) -> list[dict]:

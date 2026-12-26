@@ -251,10 +251,10 @@ def health(config: cfg.Config | None = None, deep: bool = False,
                                       "(run `vm enable` again to fix)")
             h.stream_port_open = port_open(d.port)
             h.web_port_open = port_open(d.web_port)
-            token = sunshine.portal_token(d)
             if screen:
                 try:
-                    h.share_granted = token.exists() and token.stat().st_mtime >= screen.started - 1
+                    h.share_granted = any(t.stat().st_mtime >= screen.started - 1
+                                          for t in sunshine.portal_tokens(d))
                 except OSError:
                     h.share_granted = None
             if sun.active == "active" and not h.stream_port_open:
@@ -615,13 +615,13 @@ def prestart(device_id: str) -> int:
     if screen is None:
         print(f"vm: the virtual screen for {device.name} isn't ready", flush=True)
         return 1
-    token = sunshine.portal_token(device)
     try:
-        if token.exists() and token.stat().st_mtime < screen.started:
-            # The screen was recreated; the saved GNOME share grant points at a
-            # screen that no longer exists and Sunshine would fail to start.
-            token.replace(token.with_name("portal_token.old"))
-            print("vm: screen was recreated; GNOME will ask which screen to share", flush=True)
+        for token in sunshine.portal_tokens(device):
+            if token.stat().st_mtime < screen.started:
+                # The screen was recreated; the saved GNOME share grant points at a
+                # screen that no longer exists and Sunshine would fail to start.
+                token.replace(token.with_name(token.name + ".old"))
+                print("vm: screen was recreated; GNOME will ask which screen to share", flush=True)
     except OSError as exc:
         print(f"vm: could not reset the share grant: {exc}", flush=True)
     return 0
